@@ -30,8 +30,8 @@ const SLIM_MODE = process.env.HUB_MCP_SLIM !== "false";
 
 // Lazy imports
 async function getDb() {
-  const { searchArtifacts, getArtifactContent, getArtifactCount } = await import("../lib/db.js");
-  return { searchArtifacts, getArtifactContent, getArtifactCount };
+  const { searchArtifacts, getArtifactContent, getArtifactEvidence, getArtifactCount } = await import("../lib/db.js");
+  return { searchArtifacts, getArtifactContent, getArtifactEvidence, getArtifactCount };
 }
 
 async function getManifestStore() {
@@ -208,12 +208,20 @@ async function main() {
 
   server.tool(
     "read_artifact",
-    "Read the full content of an artifact by path. Use search first to find paths.",
+    "Read an artifact's indexed text by path. Use search first to find paths. Optional evidence-v1 format includes snapshot provenance, not live file state or authority.",
     {
       path: z.string().describe("Artifact path (e.g. 'my-project/docs/architecture.md')"),
+      format: z.enum(["text", "evidence-v1"]).optional(),
     },
-    async ({ path }) => {
+    async ({ path, format }) => {
       const db = await getDb();
+      if (format === "evidence-v1") {
+        const result = db.getArtifactEvidence(path);
+        if (!result.ok) {
+          return { isError: true, content: [{ type: "text" as const, text: result.error }] };
+        }
+        return { content: [{ type: "text" as const, text: JSON.stringify(result.evidence) }] };
+      }
       const content = db.getArtifactContent(path);
       if (content === null) {
         return { content: [{ type: "text" as const, text: `Artifact not found: "${path}".` }] };

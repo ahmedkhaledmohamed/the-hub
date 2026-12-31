@@ -4,6 +4,7 @@ import { join, resolve } from "path";
 import { createHash } from "crypto";
 import type { Artifact } from "./types";
 import { runMigrations } from "./migrations";
+import { buildIndexedEvidence, type IndexedEvidenceRow } from "./indexed-evidence";
 
 // ── Database location ──────────────────────────────────────────────
 
@@ -194,6 +195,14 @@ export function getArtifactContent(artifactPath: string): string | null {
   const db = getDb();
   const row = db.prepare('SELECT content FROM artifacts WHERE path = ?').get(artifactPath) as { content: string } | undefined;
   return row?.content ?? null;
+}
+
+// Fetch content and provenance from the same indexed row. No file reads or reindex.
+export function getArtifactEvidence(artifactPath: string) {
+  const db = getDb();
+  const row = db.prepare("SELECT path, content, hash, modified_at, indexed_at FROM artifacts WHERE path = ?")
+    .get(artifactPath) as IndexedEvidenceRow | undefined;
+  return buildIndexedEvidence(artifactPath, row, new Date().toISOString());
 }
 
 export function getArtifactCount(): number {
