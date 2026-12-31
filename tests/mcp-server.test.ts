@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { resolve } from "path";
-import { persistArtifacts, searchArtifacts, getArtifactContent, getArtifactCount, getDb } from "@/lib/db";
+import { persistArtifacts, searchArtifacts, getArtifactContent, getArtifactEvidence, getArtifactCount, getDb } from "@/lib/db";
 import type { Artifact } from "@/lib/types";
 
 /**
@@ -98,6 +98,20 @@ describe("MCP server data layer", () => {
       expect(content).toContain("# Architecture");
       expect(content).toContain("gRPC");
       expect(content).toContain("Data Pipeline");
+    });
+
+    it("reads source metadata and content from the same indexed row", () => {
+      const p = "project/docs/architecture.md";
+      const result = getArtifactEvidence(p);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw Error(result.error);
+      expect(result.evidence.path).toBe(p);
+      expect(result.evidence.content).toBe(getArtifactContent(p));
+      expect(result.evidence.kind).toBe("indexed-text");
+      expect(result.evidence.sourceRevision).toBeNull();
+      expect(result.evidence.contentSha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(result.evidence.indexedAt).toMatch(/Z$/);
+      expect(getArtifactEvidence("missing/file.md")).toEqual({ ok: false, error: "artifact_not_found" });
     });
 
     it("returns null for non-existent artifact", () => {

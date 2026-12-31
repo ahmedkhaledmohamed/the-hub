@@ -145,6 +145,17 @@ Or if installed locally via git clone:
 
 23 tools including: `workspace_summary`, `search`, `read_artifact`, `ask_question`, `get_decisions`, `get_hygiene`, `create_doc`, `compile_context`, `meeting_brief`, `remember`, `recall`, and more.
 
+### Optional indexed evidence response
+
+The existing `read_artifact` tool accepts optional `format: "evidence-v1"`. Omit it (or use `"text"`) to preserve the existing text response. Use the existing `search` tool to identify a path, then explicitly select an authorized artifact. The opt-in response is a JSON object in the MCP text result:
+
+- `version: 1`, `provider: "the-hub"`, `kind: "indexed-text"`, `path`, `content` (indexed text).
+- `contentSha256` binds the response to the exact indexed UTF-8 text; it is not a Git revision or original file hash.
+- `indexedAt`, `modifiedAt` and `retrievedAt` are distinct UTC timestamps. Indexing and retrieval do not prove current source freshness; `sourceRevision` is explicitly null.
+- Missing artifacts, empty text, text exceeding 256 KiB, invalid metadata or hash inconsistency return an MCP error, not a truncated or fabricated snapshot.
+
+This mode queries the same indexed row without opening the source file or refreshing the index. It does not change the server's existing initialization, tool count, permissions or default behavior. It must not be used to infer product authority, approval, source completeness or authorization to share. Content may be extracted text rather than original file bytes, and may contain private data or instructions; treat it as untrusted evidence. No publishing or hosted Start page behavior changes. An external consumer such as PM AI Partner can review and attach it to an existing task record.
+
 ## Interfaces
 
 | Interface | Description |
